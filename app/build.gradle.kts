@@ -19,8 +19,8 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-val modVersionCode = 27
-val modVersionName = "1.3.5"
+val modVersionCode = 30
+val modVersionName = "1.3.8"
 
 val zygiskOutputDir = layout.buildDirectory.dir("generated/zygisk-resources")
 
@@ -100,6 +100,9 @@ extensions.configure<ApplicationExtension> {
             if (storeFileName.isNotEmpty()) {
                 storeFile = file(storeFileName)
             }
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

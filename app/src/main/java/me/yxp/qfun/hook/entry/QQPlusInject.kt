@@ -6,8 +6,6 @@ import com.tencent.widget.PopupMenuDialog
 import com.tencent.widget.PopupMenuDialog.MenuItem
 import com.tencent.widget.PopupMenuDialog.OnClickActionListener
 import me.yxp.qfun.R
-import me.yxp.qfun.activity.PluginActivity
-import me.yxp.qfun.activity.SettingActivity
 import me.yxp.qfun.activity.StorageCleanActivity
 import me.yxp.qfun.annotation.HookItemAnnotation
 import me.yxp.qfun.hook.base.BaseApiHookItem
@@ -54,24 +52,6 @@ object QQPlusInject : BaseApiHookItem<Listener>() {
                             deleteIconRes
                         )
                     )
-                    add(
-                        0,
-                        MenuItem(
-                            R.string.plugin_name,
-                            "JavaPlugin",
-                            "JavaPlugin",
-                            R.drawable.ic_float_ball
-                        )
-                    )
-                    add(
-                        0,
-                        MenuItem(
-                            R.string.app_name,
-                            "QFun",
-                            "QFun",
-                            R.drawable.ic_launcher
-                        )
-                    )
                 }
 
                 val origin = param.args[2] as OnClickActionListener
@@ -79,20 +59,6 @@ object QQPlusInject : BaseApiHookItem<Listener>() {
                 param.args[2] = OnClickActionListener { menuItem ->
 
                     when (menuItem.id) {
-                        R.string.app_name -> activity.startActivity(
-                            Intent(
-                                activity,
-                                SettingActivity::class.java
-                            )
-                        )
-
-                        R.string.plugin_name -> activity.startActivity(
-                            Intent(
-                                activity,
-                                PluginActivity::class.java
-                            )
-                        )
-                        
                         R.string.storage_clean -> activity.startActivity(
                             Intent(
                                 activity,
