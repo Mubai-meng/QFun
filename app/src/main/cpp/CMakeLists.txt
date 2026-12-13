@@ -109,7 +109,7 @@ target_link_options(qfun_zygisk PRIVATE
     "-Wl,-z,max-page-size=16384"
 )
 
-# Xposed 模式使用的独立 JNI 库：只含防撤回 native hook，不依赖 zygisk/LSPlant
+# 宿主中的独立防撤回 JNI 库，由 Zygisk 载入的 AntiRevoke 调用
 add_library(qfun_recall SHARED
     recall_hook.cpp
     recall_jni.cpp

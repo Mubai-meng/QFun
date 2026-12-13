@@ -1,5 +1,6 @@
 package me.yxp.qfun.utils.dexkit
 
+import android.app.Activity
 import android.content.Context
 import android.os.Bundle
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import me.yxp.qfun.utils.hook.hookAfter
 import me.yxp.qfun.utils.json.MessageTool
 import me.yxp.qfun.utils.log.LogUtils
 import me.yxp.qfun.utils.qq.AppRestartUtils
+import me.yxp.qfun.utils.qq.HostInfo
 import me.yxp.qfun.utils.qq.MsgTool
 import me.yxp.qfun.utils.reflect.TAG
 import org.luckypray.dexkit.DexKitBridge
@@ -36,43 +38,52 @@ object DexKitFinder {
         showFindDialog()
     }
 
+    fun doFindManually(activity: Activity) {
+        System.loadLibrary("dexkit")
+        showProgressDialog(activity)
+        startFind(activity)
+    }
+
     @Suppress("DEPRECATION")
     private fun showFindDialog() {
         SplashActivity::class.java
             .getDeclaredMethod("doOnCreate", Bundle::class.java)
             .hookAfter {
                 val context = it.thisObject as Context
-
-                QFunCenterDialog(context) {
-                    CenterDialogContainerNoButton(title = "查找方法中") {
-                        val colors = QFunTheme.colors
-                        Text(
-                            text = progressText,
-                            fontSize = 15.sp,
-                            color = colors.textSecondary,
-                            lineHeight = 22.sp,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }.apply {
-                    setCanceledOnTouchOutside(false)
-                    setCancelable(false)
-                    show()
-                }
-
+                showProgressDialog(context)
                 startFind(context)
             }
     }
 
+    private fun showProgressDialog(context: Context) {
+        QFunCenterDialog(context) {
+            CenterDialogContainerNoButton(title = "查找方法中") {
+                val colors = QFunTheme.colors
+                Text(
+                    text = progressText,
+                    fontSize = 15.sp,
+                    color = colors.textSecondary,
+                    lineHeight = 22.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }.apply {
+            setCanceledOnTouchOutside(false)
+            setCancelable(false)
+            show()
+        }
+    }
+
     private fun startFind(context: Context) {
         ModuleScope.launchIO(TAG) {
+            DexKitCache.cacheMap.clear()
             val tasks = HookRegistry.hookItems.filterIsInstance<DexKitTask>().toMutableList()
             tasks.apply {
                 add(MsgTool)
                 add(MessageTool)
             }
 
-            val sourceDir = context.applicationInfo.sourceDir
+            val sourceDir = HostInfo.hostContext.applicationInfo.sourceDir
             DexKitBridge.create(sourceDir).use { bridge ->
                 tasks.forEach { task ->
                     runCatching {

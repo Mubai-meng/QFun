@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 
 import java.lang.reflect.Field;
 
+import me.yxp.qfun.BuildConfig;
 import me.yxp.qfun.loader.hookapi.HookEngineManager;
 import me.yxp.qfun.utils.qq.HostInfo;
 
@@ -27,7 +28,11 @@ public class ModuleLoader {
         ModuleLoader.MODULE_PATH = selfPath;
 
         if (packageName.equals(processName)) {
-            HookEngineManager.engine.log(Log.INFO,"[QFun]", "ModuleLoader init", null);
+            HookEngineManager.engine.log(Log.INFO, "[QFun]",
+                    "ModuleLoader init: runtime-cache-v2, build=" + BuildConfig.RUNTIME_BUILD_ID
+                            + ", version=" + BuildConfig.VERSION_NAME
+                            + ", engine=" + HookEngineManager.engine.getFrameworkName()
+                            + ", apk=" + selfPath, null);
         }
 
         HostInfo.INSTANCE.setPackageName(packageName);

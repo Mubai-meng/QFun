@@ -14,9 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import me.yxp.qfun.ui.components.dialogs.ConfirmDialog
@@ -24,7 +22,6 @@ import me.yxp.qfun.ui.core.theme.QFunTheme
 import me.yxp.qfun.ui.pages.home.MainScreen
 import me.yxp.qfun.utils.hook.hookstatus.HookStatus
 import me.yxp.qfun.utils.net.SocialConfigManager
-import me.yxp.qfun.utils.qq.HostInfo
 
 @Suppress("DEPRECATION")
 class MainActivity : ComponentActivity() {
@@ -41,17 +38,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-
-        HookStatus.init(this)
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                HookStatus.getXposedService().collect {
-                    updateActivationStatus()
-                    updateIconState()
-                }
-            }
-        }
 
         lifecycleScope.launch(Dispatchers.IO) {
             SocialConfigManager.fetchSocialConfig()
@@ -74,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 ConfirmDialog(
                     showHideConfirmDialog,
                     "隐藏图标",
-                    "确定要隐藏桌面图标吗？\n\n隐藏后您需要通过模块管理器打开设置。\n\n应用将会重启以刷新状态。",
+                    "确定要隐藏桌面图标吗？\n\n隐藏后请通过 Root 管理器中 QFun 的操作按钮打开设置。\n\n应用将会重启以刷新状态。",
                     "确定",
                     "取消",
                     { showHideConfirmDialog = false },
@@ -82,6 +68,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateActivationStatus()
+        updateIconState()
     }
 
     private fun updateIconState() {
@@ -108,30 +100,7 @@ class MainActivity : ComponentActivity() {
     private fun jump(url: String) = startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
 
     private fun updateActivationStatus() {
-        isActivated = checkHookStatus()
-        updateFrameworkInfo()
-    }
-
-    private fun checkHookStatus(): Boolean {
-        val isEnabledByLegacyApi = HookStatus.isModuleEnabled() || HostInfo.isInHostProcess
-        val isEnabledByLibXposedApi = checkLibXposedStatus()
-        return isEnabledByLegacyApi || isEnabledByLibXposedApi
-    }
-
-    private fun checkLibXposedStatus(): Boolean {
-        val xposedService = HookStatus.getXposedService().value ?: return false
-        val targetScope = setOf(HostInfo.PACKAGE_NAME_QQ, HostInfo.PACKAGE_NAME_TIM)
-        return xposedService.scope.intersect(targetScope).isNotEmpty()
-    }
-
-    private fun updateFrameworkInfo() {
-        if (!isActivated) {
-            frameworkInfo = HookStatus.getHookProviderNameForLegacyApi()
-            return
-        }
-        val xposedService = HookStatus.getXposedService().value
-        frameworkInfo = if (xposedService != null) {
-            "${xposedService.frameworkName} ${xposedService.frameworkVersion} (${xposedService.frameworkVersionCode}), API ${xposedService.apiVersion}"
-        } else HookStatus.getHookProviderNameForLegacyApi()
+        isActivated = HookStatus.isModuleEnabled()
+        frameworkInfo = HookStatus.getHookProviderName()
     }
 }

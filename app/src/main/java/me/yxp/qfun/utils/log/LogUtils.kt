@@ -56,7 +56,7 @@ object LogUtils {
                 Fingerprint: ${Build.FINGERPRINT}
                 Supported ABIs: ${Build.SUPPORTED_ABIS.joinToString(", ")}
 
-                --- Xposed Framework Information ---
+                --- Zygisk Hook Engine Information ---
                 Framework Name: ${engine.frameworkName}
                 Framework Version: ${engine.frameworkVersion}
                 Framework Version Code: ${engine.frameworkVersionCode}

@@ -5,10 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import me.yxp.qfun.conf.ScanAccountConfig
 import me.yxp.qfun.ui.components.listitems.ActionItem
-import me.yxp.qfun.ui.components.listitems.InputItem
 import me.yxp.qfun.ui.components.listitems.PreferenceSection
 import me.yxp.qfun.ui.components.listitems.SwitchItem
 import me.yxp.qfun.ui.components.scaffold.ConfigPageScaffold
@@ -19,84 +17,54 @@ fun ScanAccountPage(
     onSave: (ScanAccountConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var askInScanner by remember(currentConfig) { mutableStateOf(currentConfig.askInScanner) }
-    var autoReturn by remember(currentConfig) { mutableStateOf(currentConfig.autoReturn) }
-    var delayText by remember(currentConfig) {
-        mutableStateOf(currentConfig.returnDelayMs.toString())
-    }
-    var autoLaunch by remember(currentConfig) {
-        mutableStateOf(currentConfig.autoLaunchScanner)
-    }
-
-    fun buildConfig() = ScanAccountConfig(
-        askInScanner = askInScanner,
-        autoReturn = autoReturn,
-        returnDelayMs = (delayText.toIntOrNull() ?: 500)
-            .coerceIn(ScanAccountConfig.DELAY_MIN, ScanAccountConfig.DELAY_MAX),
-        autoLaunchScanner = autoLaunch
-    )
+    var offerReturn by remember(currentConfig) { mutableStateOf(currentConfig.autoReturn) }
+    var autoLaunch by remember(currentConfig) { mutableStateOf(currentConfig.autoLaunchScanner) }
 
     ConfigPageScaffold(
         title = "扫码选账号",
-        configData = buildConfig(),
+        configData = currentConfig.copy(autoReturn = offerReturn, autoLaunchScanner = autoLaunch),
         onSave = onSave,
         onDismiss = onDismiss
     ) {
         PreferenceSection(title = "怎么用") {
-            SwitchItem(
-                title = "打开扫一扫时询问账号",
-                description = "点扫一扫后先问「用哪个账号扫」，选好再扫；关掉则始终用当前账号",
-                checked = askInScanner,
-                onCheckedChange = { askInScanner = it }
-            )
             ActionItem(
-                title = "游戏码：无需切号",
-                description = "扫电脑上的游戏登录码时，直接换成你选的账号授权，" +
-                        "QQ 主账号不变、不重启、不需要扫第二次",
+                title = "点击右上角＋ → 扫一扫时选择",
+                description = "扫码页面打开前先选账号：当前账号直接继续；其它账号先完成切换，" +
+                    "确认登录状态就绪后再打开扫一扫。取消选择则不打开扫码页面",
                 onClick = {}
             )
             ActionItem(
-                title = "QQ 登录码：需要切号",
-                description = "这类码确认的是当前登录账号本身，只能切过去再扫一次；" +
-                        "切号后会自动打开扫一扫，确认登录后再自动切回来",
+                title = "保留原生扫码流程",
+                description = "恢复原始扫码来源和参数，授权页不再补问账号；" +
+                    "扫码和确认登录均由 QQ 原生流程处理",
                 onClick = {}
             )
         }
-
-        PreferenceSection(title = "切回原账号（仅 QQ 登录码）") {
+        PreferenceSection(title = "切回原账号") {
             SwitchItem(
-                title = "确认登录后自动切回",
-                description = "在确认登录页点「确认登录」之后，自动切回刚才用的账号",
-                checked = autoReturn,
-                onCheckedChange = { autoReturn = it }
+                title = "手机确认后提示切回",
+                description = "手机端授权成功后，先检查电脑端是否已登录。" +
+                    "点击「电脑端已登录，切回」才切回原账号；关闭此项则保持目标账号",
+                checked = offerReturn,
+                onCheckedChange = { offerReturn = it }
             )
-            if (autoReturn) {
-                InputItem(
-                    title = "切回延迟（毫秒）",
-                    value = delayText,
-                    onValueChange = { input -> delayText = input.filter { it.isDigit() }.take(4) },
-                    placeholder = "500",
-                    keyboardType = KeyboardType.Number
-                )
-                ActionItem(
-                    title = "关于延迟",
-                    description = "${ScanAccountConfig.DELAY_MIN} ~ ${ScanAccountConfig.DELAY_MAX} 毫秒。" +
-                            "确认登录要先把结果传回电脑，切太早会掐断请求导致电脑登录失败",
-                    onClick = { delayText = "500" }
-                )
-            }
+            ActionItem(
+                title = "电脑端结果需要确认",
+                description = "手机端成功回调不代表电脑端已经完成登录，不再根据固定延时自动切回",
+                onClick = {}
+            )
         }
-
-        PreferenceSection(title = "切号之后（仅 QQ 登录码）") {
+        PreferenceSection(title = "实际切号之后") {
             SwitchItem(
                 title = "自动打开扫一扫",
-                description = "切换完成后直接进扫码界面，不用再点一次；关掉则需要手动打开",
+                description = "目标账号登录状态就绪后恢复扫码请求；关闭则手动点击扫一扫继续",
                 checked = autoLaunch,
                 onCheckedChange = { autoLaunch = it }
             )
             ActionItem(
-                title = "注意",
-                description = "切换账号会让 QQ 重启一次，这是宿主自身机制，无法避免",
+                title = "切换方式由 QQ 决定",
+                description = "QQ 可能直接切换账号，也可能重启进程。普通扫一扫可继续恢复；" +
+                    "如果原入口需要回传扫码结果且接收页面已销毁，需要从原入口重新打开",
                 onClick = {}
             )
         }

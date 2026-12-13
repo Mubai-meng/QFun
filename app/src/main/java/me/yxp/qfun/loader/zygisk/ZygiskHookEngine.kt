@@ -15,7 +15,6 @@ class ZygiskHookEngine : IHookEngine {
     override val frameworkName: String = "QFun-Zygisk"
     override val frameworkVersion: String = "1"
     override val frameworkVersionCode: Long = 1
-    override val bridgeClass: Class<*>? = null
 
     private val dispatchers = ConcurrentHashMap<Member, ZygiskDispatcher>()
 

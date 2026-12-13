@@ -31,7 +31,6 @@ interface IHookEngine {
     val frameworkName: String
     val frameworkVersion: String
     val frameworkVersionCode: Long
-    val bridgeClass: Class<*>?
 
     fun hookBefore(method: Member, priority: Int = 50, callback: (HookParam) -> Unit): Unhook
     fun hookAfter(method: Member, priority: Int = 50, callback: (HookParam) -> Unit): Unhook

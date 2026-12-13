@@ -87,8 +87,7 @@ public class HybridClassLoader extends ClassLoader {
             // use shipped androidx and kotlin lib.
             throw new ClassNotFoundException(name);
         }
-        // The ClassLoader for some apk-modifying frameworks are terrible, XposedBridge.class.getClassLoader()
-        // is the sane as Context.getClassLoader(), which mess up with 3rd lib, can cause the ART to crash.
+        // Resolve module dependencies before host classes to isolate bundled libraries.
         if (sLoaderParentClassLoader != null) {
             try {
                 return sLoaderParentClassLoader.loadClass(name);

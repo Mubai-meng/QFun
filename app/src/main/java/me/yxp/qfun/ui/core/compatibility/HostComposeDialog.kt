@@ -50,11 +50,11 @@ import me.yxp.qfun.ui.core.theme.QFunTheme
 import me.yxp.qfun.utils.ui.ThemeHelper
 
 @Suppress("DEPRECATION")
-abstract class XposedComposeDialog(
+abstract class HostComposeDialog(
     context: Context
 ) : Dialog(context, android.R.style.Theme_Material_Light_NoActionBar) {
 
-    private val dialogLifecycleOwner = XposedDialogLifecycleOwner()
+    private val dialogLifecycleOwner = HostDialogLifecycleOwner()
     protected var isVisible by mutableStateOf(true)
     private var composeView: ComposeView? = null
 
@@ -129,7 +129,7 @@ abstract class XposedComposeDialog(
     }
 }
 
-class XposedDialogLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
+class HostDialogLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
@@ -155,7 +155,7 @@ class XposedDialogLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
 class QFunCenterDialog(
     context: Context,
     private val content: @Composable (onDismiss: () -> Unit) -> Unit
-) : XposedComposeDialog(context) {
+) : HostComposeDialog(context) {
 
     @Composable
     override fun DialogContent() {
@@ -211,7 +211,7 @@ private fun QFunCenterDialogWrapper(
 class QFunBottomDialog(
     context: Context,
     private val content: @Composable (onDismiss: () -> Unit) -> Unit
-) : XposedComposeDialog(context) {
+) : HostComposeDialog(context) {
 
     override fun configureWindow() {
         super.configureWindow()

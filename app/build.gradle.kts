@@ -3,6 +3,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import java.io.FileInputStream
 import java.util.Properties
+import java.security.MessageDigest
 import java.util.UUID
 
 plugins {
@@ -22,10 +23,31 @@ if (keystorePropertiesFile.exists()) {
 val modVersionCode = 30
 val modVersionName = "1.3.8"
 
+// Fingerprint tracked source inputs, including uncommitted fixes. A template-only Sync
+// task would otherwise preserve its old UUID when Kotlin/native code changed.
+val runtimeBuildInputs = rootProject.fileTree(rootProject.projectDir) {
+    include("app/src/main/**", "annotation/src/main/**", "processor/src/main/**", "qqinterface/src/main/**")
+    include("app/libs/**", "gradle/**", "*.gradle.kts", "*/build.gradle.kts", "gradle.properties")
+}
+val runtimeBuildId = MessageDigest.getInstance("SHA-256").run {
+    runtimeBuildInputs.files.sortedBy { it.relativeTo(rootProject.projectDir).invariantSeparatorsPath }
+        .forEach { source ->
+            update(source.relativeTo(rootProject.projectDir).invariantSeparatorsPath.toByteArray(Charsets.UTF_8))
+            update(0.toByte())
+            update(source.readBytes())
+            update(0.toByte())
+        }
+    digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+val runtimeUuid = UUID.nameUUIDFromBytes(runtimeBuildId.toByteArray(Charsets.UTF_8)).toString()
 val zygiskOutputDir = layout.buildDirectory.dir("generated/zygisk-resources")
 
 val processZygiskTemplate = tasks.register<Sync>("processZygiskTemplate") {
-    description = ""
+    description = "Generate Zygisk resources with a source-sensitive runtime identity"
+    inputs.files(runtimeBuildInputs).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("runtimeBuildId", runtimeBuildId)
+    inputs.property("versionName", modVersionName)
+    inputs.property("versionCode", modVersionCode)
     from(file("src/main/zygisk-template"))
     into(zygiskOutputDir)
     filteringCharset = "UTF-8"
@@ -35,7 +57,8 @@ val processZygiskTemplate = tasks.register<Sync>("processZygiskTemplate") {
                 "version" to modVersionName,
                 "versionName" to modVersionName,
                 "versionCode" to modVersionCode,
-                "uuid" to UUID.randomUUID().toString()
+                "uuid" to runtimeUuid,
+                "buildId" to runtimeBuildId
             )
         )
     }
@@ -68,10 +91,10 @@ extensions.configure<ApplicationExtension> {
         targetSdk = 37
         versionCode = modVersionCode
         versionName = modVersionName
+        buildConfigField("String", "RUNTIME_BUILD_ID", "\"$runtimeBuildId\"")
 
         ndk {
             abiFilters.add("arm64-v8a")
-            abiFilters.add("armeabi-v7a")
         }
 
         externalNativeBuild {
@@ -113,6 +136,13 @@ extensions.configure<ApplicationExtension> {
     }
 
     buildTypes {
+        debug {
+            isDebuggable = true
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // Keep debug builds upgrade-compatible with the installed companion app.
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -150,7 +180,6 @@ extensions.configure<ApplicationExtension> {
                 "META-INF*.proto"
             )
             pickFirsts += setOf(
-                "META-INF/xposed/**",
                 "META-INF/services/**",
                 "customize.sh",
                 "action.sh",
@@ -170,7 +199,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.dalvik.dx)
-    implementation(libs.libxposed.service)
     implementation(projects.annotation)
     implementation(libs.dexkit)
     implementation(libs.protobuf.java)
@@ -192,8 +220,6 @@ dependencies {
 
     ksp(projects.processor)
 
-    compileOnly(libs.libxposed.api)
-    compileOnly(libs.xposed)
     compileOnly(projects.qqinterface)
 
     testImplementation(libs.junit)

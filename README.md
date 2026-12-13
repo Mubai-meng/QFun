@@ -10,7 +10,7 @@
 
 # 简介
 
-一款基于 Xposed 框架开发的 QQ/TIM 功能增强模块。
+一款通过 Zygisk 注入、由 LSPlant 执行 Hook 的 QQ/TIM 功能增强模块。
 本项目采用了 **Kotlin** + **Jetpack Compose** 的现代 Android 技术栈构建。
 
 # 功能列表
@@ -54,7 +54,7 @@
 
 ### 🛠 逆向与 Hook
 *   **DexKit**: 集成高效的 C++ 运行时字节码分析库，通过特征匹配而非硬编码查找 Hook 点，极大提升了模块在宿主更新后的存活率（抗混淆）。
-*   **Xposed API**: 采用 LibXposed 标准接口并兼容 Legacy Xposed，确保跨框架的稳定性与高性能。
+*   **Zygisk + LSPlant**: 通过 Zygisk 加载模块，使用统一 Hook 引擎与 LSPlant 执行 ART 方法拦截。
 
 ### 📦 数据与构建
 *   **Kotlin Serialization**: 官方高性能序列化库，处理配置文件与网络数据的 JSON 读写，确保类型安全。
@@ -68,7 +68,7 @@
 ### Android 系统
 *   **最低版本**: Android 8.0 (API Level 26)
 *   **推荐版本**: Android 11.0+ (以获得最佳的 UI 适配体验)
-*   **架构支持**: `arm64-v8a` (主流), `armeabi-v7a`。**暂不支持 x86 环境**（部分模拟器无法使用）。
+*   **架构支持**: 仅 `arm64-v8a`，需要 64 位宿主应用。
 
 ### 宿主应用
 | 应用 | 推荐版本 | 备注 |
@@ -77,24 +77,23 @@
 | **TIM** | `v4.0.95` 及以上 | 针对旧版架构做了部分兼容 |
 > ⚠️ 新增功能主要基于最新版 QQ 开发，旧版本可能存在兼容性问题。
 
-### 框架支持
+### 运行与安装
 
-| 环境类型 | 推荐方案 | 说明 |
-| :--- | :--- | :--- |
-| **✅ Root 环境** | **LSPosed (Zygisk/Riru)** | **强烈推荐**。支持 Scope 作用域模式，性能损耗最小，Hook 稳定性最高。 |
-| **🛡️ 免 Root 环境** | **LSPatch 及主流免 Root 框架** | **推荐**。通过修补 APK 的方式集成 Xposed 环境，适合无法解锁 Bootloader 的设备。 |
-| **⚡ Zygisk 模式** | **Zygisk** | **推荐**。无需依赖 LSPosed，通过 Zygisk 直接加载模块。⚠️ **不能与其他注入同一宿主的 LSPosed 模块同时使用**，否则可能发生 Hook 冲突、功能异常或闪退。 |
-| *其他环境* | *EdXposed / 太极 / VMOS* | *理论支持*，但属于旧一代技术或容器环境，可能存在兼容性问题，未做全面测试。 |
+需要已启用 Zygisk 的 Root 环境。在 Root 管理器中安装 QFun APK（不接受 APK 的管理器可使用同内容 ZIP），安装脚本会同步更新 Zygisk 载荷和配套应用，安装完成后重启设备。
+
+本项目只保留 Zygisk 注入入口。请通过 Root 管理器中的 QFun WebUI 配置 QQ/TIM 及多用户目标。更新时同样在 Root 管理器安装新包；单独安装 Android 应用不会替换 Root 模块的注入载荷。
+
+可通过配套应用查看 Zygisk 激活状态，隐藏桌面图标后可通过 Root 管理器的模块操作按钮打开设置。其他模块同时拦截相同宿主方法时仍可能发生冲突。
 
 # 反馈与日志
 
 为了高效定位问题，反馈时**请务必注明**以下信息：
 1.  **宿主版本**
 2.  **模块版本**
-3.  **运行框架及版本**
+3.  **运行方式**（Zygisk 实现及 Root 方案版本）
 
 > **💡 提示**：`Android/data/[宿主包名]/QFun/global/log/` 目录下的 **environment_info.txt** 已自动记录了完整的运行环境信息，建议在反馈时一同提交。
-> 您也可以直接打包并反馈 **LSPosed 框架日志**（建议开启详细日志）。
+> 注入阶段异常请提供包含 `QFun-Zygisk` 标记的系统日志。
 
 ### 1. 常规错误
 > 指功能异常、脚本报错等未导致应用闪退的情况。
@@ -121,14 +120,12 @@
 
 | Open Source Project | Role & Description |
 | :--- | :--- |
-| [![LSPosed](https://img.shields.io/badge/LSPosed-Framework-blue?style=flat-square&logo=android)](https://github.com/LSPosed/LSPosed) | **现代化的 Xposed 框架**<br>提供了稳定、高效且支持作用域的运行环境。 |
 | [![DexKit](https://img.shields.io/badge/DexKit-Analysis-orange?style=flat-square&logo=c%2B%2B)](https://github.com/LuckyPray/DexKit) | **Native 级动态分析库**<br>赋予模块强大的运行时字节码查找与抗混淆能力。 |
 | [![Compose](https://img.shields.io/badge/Jetpack_Compose-UI_Toolkit-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose) | **现代化 UI 工具包**<br>构建了模块美观、流畅且支持动态主题的用户界面。 |
 | [![AndroidLiquidGlass](https://img.shields.io/badge/AndroidLiquidGlass-Liquid_Glass-E0245E?style=flat-square&logo=github)](https://github.com/Kyant0/AndroidLiquidGlass) | **液态玻璃与流体着色器**<br>提供了强大的 Compose 背景模糊、透镜折射与光影支持，并借鉴修改了其 catalog 示例中的流体胶囊导航栏实现。 |
-| [![LibXposed](https://img.shields.io/badge/LibXposed-Next_Gen_API-green?style=flat-square&logo=android)](https://github.com/libxposed/api) | **下一代 Hook 标准**<br>提供了跨框架兼容的底层 API 接口支持。 |
 | [![LSPlant](https://img.shields.io/badge/LSPlant-ART_Hook-blueviolet?style=flat-square&logo=android)](https://github.com/LSPosed/LSPlant) | **ART Hook 框架**<br>为 Zygisk 模式提供底层 Hook 与运行时支持。 |
 | [![BeanShell](https://img.shields.io/badge/BeanShell-Script_Engine-brown?style=flat-square&logo=openjdk&logoColor=white)](https://github.com/beanshell/beanshell) | **轻量级 Java 脚本引擎**<br>提供了模块内置的动态脚本执行能力，支持用户通过编写脚本灵活扩展功能。 |
-| [![QAuxiliary](https://img.shields.io/badge/QAuxiliary-Architecture-8A2BE2?style=flat-square&logo=github)](https://github.com/cinit/QAuxiliary) | **架构兼容与注入实现**<br>借鉴了 Activity 代理注入及资源加载的成熟方案以及双框架支持，并参考了其多处核心 Hook 逻辑与代码实现。 |
+| [![QAuxiliary](https://img.shields.io/badge/QAuxiliary-Architecture-8A2BE2?style=flat-square&logo=github)](https://github.com/cinit/QAuxiliary) | **架构兼容与注入实现**<br>借鉴了 Activity 代理注入及资源加载的成熟方案，并参考了其多处核心 Hook 逻辑与代码实现。 |
 | [![TCQT](https://img.shields.io/badge/TCQT-Interfaces-F7DF1E?style=flat-square&logo=github&logoColor=black)](https://github.com/callng/TCQT) | **编译时接口与逻辑参考**<br>借鉴了关键业务类的编译时接口定义，同时参考了其部分 Hook 点位分析与功能实现写法。 |
 
 </div>

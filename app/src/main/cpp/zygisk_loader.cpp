@@ -7,6 +7,7 @@
 
 #define TAG "QFunZygisk"
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 
 namespace qfun {
 namespace {
@@ -127,6 +128,9 @@ bool InitializeZygiskRuntime(JNIEnv* env, const char* process_name, const Runtim
     const bool entry_loaded = LoadEntryClass(env, loader, load_class, entry);
     const bool initialized = entry_loaded && InvokeEntryInit(env, entry, process_name, assets);
 
+    if (initialized) {
+        LOGI("runtime-cache-v2 initialized: process=%s, apk=%s", process_name, assets.apk_path.c_str());
+    }
     if (entry) env->DeleteLocalRef(entry);
     env->DeleteLocalRef(loader);
     env->DeleteLocalRef(path_class_loader);

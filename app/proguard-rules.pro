@@ -32,25 +32,12 @@
 }
 
 
-# Xposed
--adaptresourcefilecontents META-INF/xposed/java_init.list
--keepattributes RuntimeVisibleAnnotations
--keep,allowobfuscation,allowoptimization public class * extends io.github.libxposed.api.XposedModule {
-    public <init>(...);
-    public void onPackageLoaded(...);
-    public void onSystemServerLoaded(...);
-}
-
 # 保持必要的属性和注解
 -keepattributes LineNumberTable,SourceFile,RuntimeVisibleAnnotations,AnnotationDefault
 
 
-# 保持 Xposed API 相关的类
+# 保持动画插值器
 -keep class android.view.animation.PathInterpolator { *; }
-
-# 忽略 Xposed 和 ByteBuddy 相关的警告
--dontwarn de.robv.android.xposed.**
--dontwarn io.github.libxposed.api.**
 
 # Kotlin Intrinsics 方法没有副作用，可以安全移除
 -assumenosideeffects class kotlin.jvm.internal.Intrinsics {

@@ -17,11 +17,6 @@ dependencyResolutionManagement {
     repositories {
         maven("https://repo1.maven.org/maven2")
         maven("https://jitpack.io")
-        maven("https://api.xposed.info/") {
-            content {
-                includeGroup("de.robv.android.xposed")
-            }
-        }
         google()
         mavenCentral()
     }
