@@ -31,6 +31,10 @@ abstract class BaseClickableHookItem<C : Any>(
         saveData()
     }
 
+    /** 开关切换后需要联动注册/撤销副作用的项（如定时任务）重写此方法。 */
+    open fun onEnableChanged(enabled: Boolean) {}
+
+
     @Composable
     abstract fun ConfigContent(onDismiss: () -> Unit)
 }

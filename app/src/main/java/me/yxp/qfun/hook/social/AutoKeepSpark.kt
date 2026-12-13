@@ -39,6 +39,10 @@ object AutoKeepSpark : BaseClickableHookItem<SparkConfig>(SparkConfig.serializer
     }
 
     fun scheduleSend() {
+        if (!isEnable) {
+            PrecisionScheduler.removeTask(TASK_ID)
+            return
+        }
         val targetTime = getNextTargetTime()
         val task = ScheduledTask(
             TASK_ID,
@@ -63,7 +67,15 @@ object AutoKeepSpark : BaseClickableHookItem<SparkConfig>(SparkConfig.serializer
 
     override fun onHook() {
         PrecisionScheduler.init()
-        scheduleSend()
+        if (isEnable) scheduleSend()
+    }
+
+    override fun onEnableChanged(enabled: Boolean) {
+        if (enabled) {
+            scheduleSend()
+        } else {
+            PrecisionScheduler.removeTask(TASK_ID)
+        }
     }
 
     @Composable

@@ -28,7 +28,12 @@ object PrecisionScheduler {
 
     private const val ACTION_ALARM = "${BuildConfig.APPLICATION_ID}.action.PRECISION_ALARM"
     private const val WAKELOCK_TAG = "QFun:Scheduler"
-    private const val PRE_WAKE_SECONDS = 120
+
+    /** 提前唤醒的容忍量：过高只会白白延长持锁时间，秒级余量足够覆盖系统延迟。 */
+    private const val PRE_WAKE_SECONDS = 30
+
+    /** 唤醒锁最长持有时间，任务异常时也不会长期占锁。 */
+    private const val WAKELOCK_TIMEOUT_MS = (PRE_WAKE_SECONDS + 120) * 1000L
 
     private val context: Context get() = HostInfo.hostContext
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -94,22 +99,36 @@ object PrecisionScheduler {
         scheduleNextAlarm()
     }
 
+    /** 功能被关闭时撤销待执行任务，避免关闭后仍然注册精确闹钟与唤醒锁。 */
+    fun removeTask(id: String) {
+        if (taskQueue.removeIf { it.id == id }) {
+            scheduleNextAlarm()
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun scheduleNextAlarm() {
-        val nextTask = taskQueue.peek() ?: return
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-
-        val targetLocalTime = nextTask.targetTime - diffTime
-        val triggerTime = targetLocalTime - (PRE_WAKE_SECONDS * 1000)
-
         val intent = Intent(ACTION_ALARM)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val pi = PendingIntent.getBroadcast(context, 10086, intent, flags)
 
+        val nextTask = taskQueue.peek()
+        if (nextTask == null) {
+            runCatching { am.cancel(pi) }
+            return
+        }
+
+        val targetLocalTime = nextTask.targetTime - diffTime
+        val triggerTime = targetLocalTime - (PRE_WAKE_SECONDS * 1000)
+
         try {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
         } catch (_: Exception) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -120,33 +139,23 @@ object PrecisionScheduler {
         }
 
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val wakeLock = pm.newWakeLock(PowerManager.FULL_WAKE_LOCK, WAKELOCK_TAG)
-        wakeLock.acquire(10 * 60 * 1000L)
+        // 只需要保持 CPU 可运行；FULL_WAKE_LOCK 会点亮并保持屏幕，纯属多余耗电。
+        val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKELOCK_TAG)
 
         processingJob = scope.launch {
             try {
-
+                wakeLock.acquire(WAKELOCK_TIMEOUT_MS)
                 while (isActive) {
                     val nextTask = taskQueue.peek()
 
-                    if (nextTask == null || (nextTask.targetTime - currentServerTime() > (PRE_WAKE_SECONDS + 10) * 1000)) {
+                    if (nextTask == null ||
+                        nextTask.targetTime - currentServerTime() > (PRE_WAKE_SECONDS + 5) * 1000L) {
                         break
                     }
 
-                    val targetTime = nextTask.targetTime
+                    if (!awaitTarget(nextTask)) continue
 
-                    while (targetTime - currentServerTime() > 2000) {
-                        if (taskQueue.peek()?.id != nextTask.id) break
-                        delay(100)
-                    }
-
-                    if (taskQueue.peek()?.id != nextTask.id) continue
-
-                    @Suppress("ControlFlowWithEmptyBody")
-                    while (currentServerTime() < targetTime) {
-                    }
-
-                    taskQueue.poll()
+                    taskQueue.remove(nextTask)
                     ModuleScope.launchIO(nextTask.id) {
                         nextTask.action()
                     }
@@ -157,5 +166,21 @@ object PrecisionScheduler {
                 scheduleNextAlarm()
             }
         }
+    }
+
+    /**
+     * 单次挂起等待到目标时间，替代原先的 100ms 轮询与末段 `while` 空转：
+     * 等待期间线程完全让出，不再占 CPU。任务被替换或移除时返回 false。
+     * 服务端时间被校正等极端情况最多重算 32 次，保证不会永久挂起。
+     */
+    private suspend fun CoroutineScope.awaitTarget(task: ScheduledTask): Boolean {
+        repeat(32) {
+            if (!isActive) return false
+            if (taskQueue.peek()?.id != task.id) return false
+            val remaining = task.targetTime - currentServerTime()
+            if (remaining <= 0) return true
+            delay(remaining)
+        }
+        return taskQueue.peek()?.id == task.id
     }
 }

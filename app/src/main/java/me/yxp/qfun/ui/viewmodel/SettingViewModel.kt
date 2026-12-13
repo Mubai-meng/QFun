@@ -142,6 +142,7 @@ class SettingViewModel : ViewModel() {
     fun toggleFunction(id: String, enabled: Boolean) {
         allHookItems.find { it.name == id }?.let { item ->
             item.isEnable = enabled
+            if (item is BaseClickableHookItem<*>) item.onEnableChanged(enabled)
             refreshCategories()
         }
     }

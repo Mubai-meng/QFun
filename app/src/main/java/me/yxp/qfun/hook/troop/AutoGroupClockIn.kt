@@ -20,28 +20,49 @@ object AutoGroupClockIn : BaseClickableHookItem<TroopSetConfig>(TroopSetConfig.s
 
     override val defaultConfig: TroopSetConfig = TroopSetConfig()
 
+    private const val TASK_ID_EXACT = "DailyClockIn_Exact"
+    private const val TASK_ID_BACKUP = "DailyClockIn_Backup"
+    private const val BACKUP_DELAY_MS = 60_000L
+    private const val ONE_DAY_MS = 24 * 60 * 60 * 1000L
+
+    /** 上次打卡的日期序号，进程内去重，避免准点与兜底任务重复打卡。 */
+    private var lastClockInDay: Long = -1L
+
     private fun scheduleClockIn() {
+        if (!isEnable) {
+            PrecisionScheduler.removeTask(TASK_ID_EXACT)
+            PrecisionScheduler.removeTask(TASK_ID_BACKUP)
+            return
+        }
         val targetMidnight = PrecisionScheduler.getNextMidnight()
 
         val preciseTask = ScheduledTask(
-            "DailyClockIn_Exact",
+            TASK_ID_EXACT,
             targetMidnight
         ) {
-            if (!isEnable) return@ScheduledTask
-            doClockIn()
+            if (isEnable) clockInOnce()
         }
 
+        // 兜底任务给准点任务留出 1 分钟余量：只有准点确实没跑成才会补一次，
+        // 并且无论开关状态都继续续期，避免关闭一天后整条链断掉。
         val backupTask = ScheduledTask(
-            "DailyClockIn_Backup",
-            targetMidnight + 500
+            TASK_ID_BACKUP,
+            targetMidnight + BACKUP_DELAY_MS
         ) {
-            if (!isEnable) return@ScheduledTask
-            doClockIn()
+            if (isEnable) clockInOnce()
             scheduleClockIn()
         }
 
         PrecisionScheduler.addTask(preciseTask)
         PrecisionScheduler.addTask(backupTask)
+    }
+
+    /** 同一天只打卡一次：准点与兜底任务都到期时不会重复发送。 */
+    private fun clockInOnce() {
+        val day = PrecisionScheduler.currentServerTime() / ONE_DAY_MS
+        if (day <= lastClockInDay) return
+        lastClockInDay = day
+        doClockIn()
     }
 
     private fun doClockIn() {
@@ -54,7 +75,16 @@ object AutoGroupClockIn : BaseClickableHookItem<TroopSetConfig>(TroopSetConfig.s
 
     override fun onHook() {
         PrecisionScheduler.init()
-        scheduleClockIn()
+        if (isEnable) scheduleClockIn()
+    }
+
+    override fun onEnableChanged(enabled: Boolean) {
+        if (enabled) {
+            scheduleClockIn()
+        } else {
+            PrecisionScheduler.removeTask(TASK_ID_EXACT)
+            PrecisionScheduler.removeTask(TASK_ID_BACKUP)
+        }
     }
 
     @Composable

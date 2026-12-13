@@ -26,6 +26,14 @@ object LogUtils {
         FileUtils.writeText(File(QQCurrentEnv.currentDir, "log.txt"), "$msg\n", true)
     }
 
+    fun w(tag: String, msg: String) {
+        HookEngineManager.engine.log(Log.WARN, "[$TAG] [$tag]", msg)
+    }
+
+    fun w(hookItem: BaseHookItem, msg: String) {
+        w(hookItem.name, msg)
+    }
+
     fun e(tag: String, t: Throwable) {
         val stackTrace = Log.getStackTraceString(t)
         val msg = "[$tag] Error:\n$stackTrace"

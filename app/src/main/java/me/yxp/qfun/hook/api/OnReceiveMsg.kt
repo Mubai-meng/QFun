@@ -30,6 +30,8 @@ object OnReceiveMsg : BaseApiHookItem<ReceiveMsgListener>(), DexKitTask {
             val msgRecord = param.args[0] as MsgRecord
 
             if (msgRecord.elements.isEmpty()) return@hookAfter
+            // 没有启用中的监听者时不做 250ms 延迟 + kernel 回查，省掉一次无意义的协程与 IPC。
+            if (!hasEnabledListener()) return@hookAfter
 
             ModuleScope.launchIO("onSelfMsg") {
 
@@ -54,7 +56,8 @@ object OnReceiveMsg : BaseApiHookItem<ReceiveMsgListener>(), DexKitTask {
 
             val msgRecords = param.args[0] as ArrayList<MsgRecord>
 
-            if (msgRecords[0].elements.isEmpty()) return@hookAfter
+            if (msgRecords.isEmpty() || msgRecords[0].elements.isEmpty()) return@hookAfter
+            if (!hasEnabledListener()) return@hookAfter
 
             forEachChecked { it.onReceive(msgRecords[0]) }
         }

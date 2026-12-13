@@ -122,7 +122,9 @@ bool ReadAt(int fd, char* data, size_t size, off_t offset) {
     return true;
 }
 
-// UUID and versionCode may be identical across APKs. Only identical bytes can reuse a cache.
+// UUID and versionCode may be identical across APKs, so a redeployment is verified byte by
+// byte. The reuse path relies on the marker's source identity (uuid + size + mtime) instead,
+// which keeps startup from re-reading the whole module APK in every process.
 // pread preserves the source descriptor's offset for the later deployment copy.
 bool SameApkContent(int source, const std::string& path) {
     const int target = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -266,28 +268,41 @@ bool DeployRuntimeAssets([[maybe_unused]] JNIEnv* env, int& module_apk_fd, const
     const std::string ready_path = runtime_dir + "/.runtime-ready";
     const std::string src_uuid = ReadFdUuid(module_apk_fd);
     if (src_uuid.empty()) {
-        LOGE("runtime-cache-v2: source APK has no readable module UUID");
+        LOGE("runtime-cache-v3: source APK has no readable module UUID");
         return false;
     }
-    const std::string marker = "runtime-cache-v2\nabi=" + std::string(abi) + "\nuuid=" + src_uuid + "\n";
+    // size + mtime change on every reinstall, so a marker hit proves the deployed copy came
+    // from this exact file: it was already compared byte by byte when it was deployed.
+    struct stat source_stat{};
+    if (fstat(module_apk_fd, &source_stat) != 0 || !S_ISREG(source_stat.st_mode) ||
+        source_stat.st_size <= 0) {
+        LOGE("runtime-cache-v3: source APK stat failed: %s", strerror(errno));
+        return false;
+    }
+    const std::string marker = "runtime-cache-v3\nabi=" + std::string(abi) + "\nuuid=" + src_uuid +
+        "\nsize=" + std::to_string(static_cast<long long>(source_stat.st_size)) +
+        "\nmtime=" + std::to_string(static_cast<long long>(source_stat.st_mtime)) + "\n";
 
     // Readers take the same lock as writers; never load an APK during a partial extraction.
     LockGuard lock(std::string(data_dir) + "/qfun.lock");
     if (!lock.locked) {
-        LOGE("runtime-cache-v2: deployment lock failed: %s", strerror(errno));
+        LOGE("runtime-cache-v3: deployment lock failed: %s", strerror(errno));
         return false;
     }
-    if (ReadyMarkerMatches(ready_path, marker) && SameApkContent(module_apk_fd, assets.apk_path) &&
+    struct stat deployed{};
+    const bool deployed_matches = stat(assets.apk_path.c_str(), &deployed) == 0 &&
+        S_ISREG(deployed.st_mode) && deployed.st_size == source_stat.st_size;
+    if (ReadyMarkerMatches(ready_path, marker) && deployed_matches &&
         PrepareNativeLibraries(assets.apk_path, assets.library_path, false)) {
-        LOGI("runtime-cache-v2 reuse: byte-identical APK, uuid=%s, abi=%s, apk=%s",
+        LOGI("runtime-cache-v3 reuse: marker identity matched, uuid=%s, abi=%s, apk=%s",
             src_uuid.c_str(), abi, assets.apk_path.c_str());
         return true;
     }
 
-    LOGI("runtime-cache-v2 refresh: changed or incomplete cache, uuid=%s, abi=%s, apk=%s",
+    LOGI("runtime-cache-v3 refresh: changed or incomplete cache, uuid=%s, abi=%s, apk=%s",
         src_uuid.c_str(), abi, assets.apk_path.c_str());
     if (!RemoveTree(runtime_dir) || mkdir(runtime_dir.c_str(), 0700) != 0) {
-        LOGE("runtime-cache-v2: create runtime directory failed: %s", strerror(errno));
+        LOGE("runtime-cache-v3: create runtime directory failed: %s", strerror(errno));
         return false;
     }
     if (!CopyModuleApk(module_apk_fd, assets.apk_path) ||
@@ -295,10 +310,10 @@ bool DeployRuntimeAssets([[maybe_unused]] JNIEnv* env, int& module_apk_fd, const
         mkdir(assets.library_path.c_str(), 0700) != 0 ||
         !PrepareNativeLibraries(assets.apk_path, assets.library_path, true) ||
         !WriteReadyMarker(ready_path, marker)) {
-        LOGE("runtime-cache-v2: deployment incomplete; cache will be retried on next start");
+        LOGE("runtime-cache-v3: deployment incomplete; cache will be retried on next start");
         return false;
     }
-    LOGI("runtime-cache-v2 deployed: verified APK and native libraries, uuid=%s, abi=%s, apk=%s",
+    LOGI("runtime-cache-v3 deployed: verified APK and native libraries, uuid=%s, abi=%s, apk=%s",
         src_uuid.c_str(), abi, assets.apk_path.c_str());
     return true;
 }

@@ -68,7 +68,6 @@ object AntiRevoke : BaseSwitchHookItem(), AIOViewUpdateListener {
 
         try {
             val installed = nativeInstallRecallHook(HostInfo.versionCode)
-            LogUtils.d("AntiRevoke native hook installed=$installed version=${HostInfo.versionCode}")
         } catch (t: Throwable) {
             LogUtils.e(this, t)
         }

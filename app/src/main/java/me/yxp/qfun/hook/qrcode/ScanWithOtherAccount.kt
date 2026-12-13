@@ -78,6 +78,7 @@ object ScanWithOtherAccount : BaseClickableHookItem<ScanAccountConfig>(ScanAccou
         var dialog: AlertDialog? = null
         var confirmation: ScanSwitchTask? = null
         var errorNotified = false
+        var lastAuthorizationLog: String? = null
     }
 
     private class PendingLaunch(
@@ -538,9 +539,15 @@ object ScanWithOtherAccount : BaseClickableHookItem<ScanAccountConfig>(ScanAccou
         }
         val matches = runtime.matches(task.targetUin) && pageRuntime?.matches(task.targetUin) == true &&
             (verified.isEmpty() || verified == task.targetUin) && cached.all { it.matches(task.targetUin) }
-        Log.i(TAG, "$event：selected=${uinSuffix(task.targetUin)}，" +
+        // 授权页多次 resume 会重复走到这里，内容相同的日志只保留一条。
+        val message = "$event：selected=${uinSuffix(task.targetUin)}，" +
             "global=${runtimeDescription(runtime)}，activity=${runtimeDescription(pageRuntime)}，" +
-            "verify=${uinSuffix(verified)}，cached=${cached.joinToString { runtimeDescription(it) }}，一致=$matches")
+            "verify=${uinSuffix(verified)}，cached=${cached.joinToString { runtimeDescription(it) }}，一致=$matches"
+        val state = pages[activity]
+        if (state == null || state.lastAuthorizationLog != message) {
+            state?.lastAuthorizationLog = message
+            Log.i(TAG, message)
+        }
         return matches
     }
 
@@ -612,6 +619,8 @@ object ScanWithOtherAccount : BaseClickableHookItem<ScanAccountConfig>(ScanAccou
             if (!success) {
                 writeTask(task)
                 Toasts.toast("切回失败，请使用 QQ 原生账号切换入口")
+            } else {
+                Log.i(TAG, "原生切回回调成功，等待真实 runtime 回到原账号后再清理任务")
             }
         }
     }

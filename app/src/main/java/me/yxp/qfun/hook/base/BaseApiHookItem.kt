@@ -35,6 +35,10 @@ abstract class BaseApiHookItem<T : Listener> : BaseHookItem() {
         listenerSet.remove(listener)
     }
 
+    /** 没有任何启用中的监听者时，调用方可以跳过消息回查等昂贵流程。 */
+    protected fun hasEnabledListener(): Boolean =
+        listenerSet.any { it !is BaseSwitchHookItem || it.isEnable }
+
     protected inline fun forEachChecked(action: (T) -> Unit) {
         for (listener in listenerSet) {
             if (listener !is BaseSwitchHookItem || listener.isEnable)

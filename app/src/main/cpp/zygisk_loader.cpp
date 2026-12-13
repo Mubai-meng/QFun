@@ -129,7 +129,7 @@ bool InitializeZygiskRuntime(JNIEnv* env, const char* process_name, const Runtim
     const bool initialized = entry_loaded && InvokeEntryInit(env, entry, process_name, assets);
 
     if (initialized) {
-        LOGI("runtime-cache-v2 initialized: process=%s, apk=%s", process_name, assets.apk_path.c_str());
+        LOGI("runtime-cache-v3 initialized: process=%s, apk=%s", process_name, assets.apk_path.c_str());
     }
     if (entry) env->DeleteLocalRef(entry);
     env->DeleteLocalRef(loader);
