@@ -51,6 +51,7 @@ val processZygiskTemplate = tasks.register<Sync>("processZygiskTemplate") {
     from(file("src/main/zygisk-template"))
     into(zygiskOutputDir)
     filteringCharset = "UTF-8"
+    inputs.property("uuid", runtimeUuid)
     filesMatching("module.prop") {
         expand(
             mapOf(
@@ -84,6 +85,7 @@ extensions.configure<ApplicationExtension> {
     namespace = "me.yxp.qfun"
     ndkVersion = "30.0.16248370"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "me.yxp.qfun"
@@ -227,7 +229,7 @@ dependencies {
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:4.36.2"
+        artifact = "com.google.protobuf:protoc:4.37.0"
     }
 
     generateProtoTasks {
