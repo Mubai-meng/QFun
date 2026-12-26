@@ -198,6 +198,7 @@ extensions.configure<ApplicationExtension> {
 dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.bsh)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.dalvik.dx)
@@ -229,7 +230,7 @@ dependencies {
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:4.37.0"
+        artifact = "com.google.protobuf:protoc:4.37.1"
     }
 
     generateProtoTasks {
