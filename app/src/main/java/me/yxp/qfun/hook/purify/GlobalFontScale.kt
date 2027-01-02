@@ -2,12 +2,11 @@ package me.yxp.qfun.hook.purify
 
 import android.content.Context
 import android.util.DisplayMetrics
-import androidx.compose.runtime.Composable
 import me.yxp.qfun.annotation.HookCategory
 import me.yxp.qfun.annotation.HookItemAnnotation
 import me.yxp.qfun.conf.FontSizeConfig
 import me.yxp.qfun.hook.base.BaseClickableHookItem
-import me.yxp.qfun.ui.pages.configs.FontSizePage
+import me.yxp.qfun.hook.base.ConfigPresentation
 import me.yxp.qfun.utils.hook.getArgByType
 import me.yxp.qfun.utils.hook.hookAfter
 import me.yxp.qfun.utils.hook.hookReplace
@@ -59,6 +58,7 @@ object GlobalFontScale : BaseClickableHookItem<FontSizeConfig>(FontSizeConfig.se
     private const val FIELD_QQ_METRICS = "sQQDisplayMetrics"
 
     override val defaultConfig = FontSizeConfig()
+    override val configPresentation: ConfigPresentation = ConfigPresentation.PAGE
 
     override val isNeedRestart: Boolean = true
 
@@ -184,9 +184,4 @@ object GlobalFontScale : BaseClickableHookItem<FontSizeConfig>(FontSizeConfig.se
         field.isAccessible = true
         (field.get(null) as? DisplayMetrics)?.takeIf { it.density > 0f }
     }.getOrNull()
-
-    @Composable
-    override fun ConfigContent(onDismiss: () -> Unit) {
-        FontSizePage(config, ::updateConfig, onDismiss)
-    }
 }

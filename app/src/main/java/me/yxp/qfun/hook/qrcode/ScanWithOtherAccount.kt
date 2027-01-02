@@ -13,7 +13,6 @@ import android.os.Process
 import android.util.AtomicFile
 import android.util.Base64
 import android.util.Log
-import androidx.compose.runtime.Composable
 import com.tencent.biz.qrcode.activity.QRLoginAuthActivity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,7 +21,7 @@ import me.yxp.qfun.annotation.HookItemAnnotation
 import me.yxp.qfun.common.ModuleScope
 import me.yxp.qfun.conf.ScanAccountConfig
 import me.yxp.qfun.hook.base.BaseClickableHookItem
-import me.yxp.qfun.ui.pages.configs.ScanAccountPage
+import me.yxp.qfun.hook.base.ConfigPresentation
 import me.yxp.qfun.utils.hook.hookAfter
 import me.yxp.qfun.utils.hook.hookBefore
 import me.yxp.qfun.utils.io.ObjectStore
@@ -63,6 +62,7 @@ object ScanWithOtherAccount : BaseClickableHookItem<ScanAccountConfig>(ScanAccou
     private const val VERIFY_ACCOUNT = "KEY_QR_VERIFY_ACCOUNT"
 
     override val defaultConfig = ScanAccountConfig()
+    override val configPresentation: ConfigPresentation = ConfigPresentation.PAGE
     override val isNeedRestart: Boolean = true
     private val pages = WeakHashMap<Activity, PageState>()
     private val bypassLaunch = ThreadLocal.withInitial { false }
@@ -753,10 +753,5 @@ object ScanWithOtherAccount : BaseClickableHookItem<ScanAccountConfig>(ScanAccou
     private fun clearTask() = synchronized(taskLock) {
         runCatching { AtomicFile(taskFile).delete() }.onFailure { LogUtils.e(this, it) }
         Unit
-    }
-
-    @Composable
-    override fun ConfigContent(onDismiss: () -> Unit) {
-        ScanAccountPage(config, ::updateConfig, onDismiss)
     }
 }

@@ -1,12 +1,11 @@
 package me.yxp.qfun.hook.purify
 
 import android.graphics.Canvas
-import androidx.compose.runtime.Composable
 import me.yxp.qfun.annotation.HookCategory
 import me.yxp.qfun.annotation.HookItemAnnotation
 import me.yxp.qfun.conf.RedDotConfig
 import me.yxp.qfun.hook.base.BaseClickableHookItem
-import me.yxp.qfun.ui.pages.configs.RedDotPage
+import me.yxp.qfun.hook.base.ConfigPresentation
 import me.yxp.qfun.utils.hook.doNothing
 import me.yxp.qfun.utils.hook.returnConstant
 import me.yxp.qfun.utils.log.LogUtils
@@ -40,6 +39,7 @@ object RemoveRedDots : BaseClickableHookItem<RedDotConfig>(RedDotConfig.serializ
     private const val RED_TYPE_INFO = "com.tencent.mobileqq.tianshu.pb.BusinessInfoCheckUpdate\$RedTypeInfo"
 
     override val defaultConfig = RedDotConfig()
+    override val configPresentation: ConfigPresentation = ConfigPresentation.PAGE
 
     override fun onInit() = HostInfo.isQQ
 
@@ -126,10 +126,5 @@ object RemoveRedDots : BaseClickableHookItem<RedDotConfig>(RedDotConfig.serializ
                 paramCount = 5
             }?.doNothing(this)
         }.onFailure { LogUtils.e(this, it) }
-    }
-
-    @Composable
-    override fun ConfigContent(onDismiss: () -> Unit) {
-        RedDotPage(config, ::updateConfig, onDismiss)
     }
 }

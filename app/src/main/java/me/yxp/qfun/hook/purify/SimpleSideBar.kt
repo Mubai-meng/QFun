@@ -1,11 +1,10 @@
 package me.yxp.qfun.hook.purify
 
-import androidx.compose.runtime.Composable
 import me.yxp.qfun.annotation.HookCategory
 import me.yxp.qfun.annotation.HookItemAnnotation
 import me.yxp.qfun.conf.SideBarConfig
 import me.yxp.qfun.hook.base.BaseClickableHookItem
-import me.yxp.qfun.ui.pages.configs.SideBarPage
+import me.yxp.qfun.hook.base.ConfigPresentation
 import me.yxp.qfun.utils.hook.hookAfter
 import me.yxp.qfun.utils.qq.HostInfo
 import me.yxp.qfun.utils.reflect.findMethodOrNull
@@ -31,6 +30,7 @@ object SimpleSideBar : BaseClickableHookItem<SideBarConfig>(SideBarConfig.serial
     private const val BEAN_CLASS = "com.tencent.mobileqq.activity.qqsettingme.config.QQSettingMeBizBean"
 
     override val defaultConfig = SideBarConfig()
+    override val configPresentation: ConfigPresentation = ConfigPresentation.PAGE
 
     private var menuArray: Method? = null
     private var beanClass: Class<*>? = null
@@ -82,10 +82,5 @@ object SimpleSideBar : BaseClickableHookItem<SideBarConfig>(SideBarConfig.serial
             .filter { it.parameterCount == 0 && it.returnType == String::class.java }
             .mapNotNull { method -> runCatching { method.invoke(bean) as? String }.getOrNull() }
             .firstOrNull { it.startsWith("d_") }
-    }
-
-    @Composable
-    override fun ConfigContent(onDismiss: () -> Unit) {
-        SideBarPage(config, ::updateConfig, onDismiss)
     }
 }
